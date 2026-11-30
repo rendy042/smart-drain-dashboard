@@ -5,110 +5,249 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Smart Drain Dashboard — CV Drainova</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes flowRight {
+      0% { stroke-dashoffset: 24; }
+      100% { stroke-dashoffset: 0; }
+    }
+    .animate-flow {
+      stroke-dasharray: 6 6;
+      animation: flowRight 0.8s linear infinite;
+    }
+    @keyframes sonarPulse {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.95; }
+    }
+    .animate-sonar {
+      animation: sonarPulse 1.2s ease-in-out infinite;
+    }
+  </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
 
-  <!-- Navbar / Header -->
+  <!-- Header -->
   <header class="bg-gradient-to-r from-sky-900 via-teal-900 to-emerald-900 border-b border-teal-700/50 sticky top-0 z-20 shadow-lg">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-emerald-400 flex items-center justify-center text-slate-950 font-black text-lg shadow">
           SD
         </div>
         <div>
           <h1 class="text-lg sm:text-xl font-bold tracking-wide text-white">SMART DRAIN MONITORING</h1>
-          <p class="text-xs text-teal-200">CV Drainova • Pilot Project Mitigasi Banjir Kota Balikpapan</p>
+          <p class="text-xs text-teal-200">CV Drainova • Sistem Pemantauan & Pengendalian Drainase Balikpapan</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <span class="inline-flex items-center gap-2 text-xs bg-sky-500/20 text-sky-200 border border-sky-400/40 px-3 py-1.5 rounded-full font-medium">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-          Mode Simulasi UI
-        </span>
-      </div>
+      <span class="inline-flex items-center gap-2 text-xs bg-sky-500/20 text-sky-200 border border-sky-400/40 px-3 py-1.5 rounded-full font-medium w-fit">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        Mode Simulasi Visual UI
+      </span>
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-    <!-- Ringkasan Status Keseluruhan -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <p class="text-xs text-slate-400">Total Titik Terpasang</p>
-        <p class="text-2xl font-extrabold text-white mt-1">3 <span class="text-xs font-normal text-teal-400">Unit Pilot</span></p>
+    <!-- Pemilih Daerah Pilot Project (3 Titik DAS Ampal) -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+        <p class="text-xs font-bold uppercase tracking-wider text-teal-300">Pilih Lokasi Pemantauan (Pilot Project DAS Ampal)</p>
+        <p class="text-xs text-slate-400">Klik lokasi untuk melihat kondisi saluran & aktuator</p>
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <p class="text-xs text-slate-400">Kondisi Normal</p>
-        <p id="count-normal" class="text-2xl font-extrabold text-emerald-400 mt-1">3 <span class="text-xs font-normal text-slate-400">Titik</span></p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <p class="text-xs text-slate-400">Kondisi Waspada</p>
-        <p id="count-waspada" class="text-2xl font-extrabold text-amber-400 mt-1">0 <span class="text-xs font-normal text-slate-400">Titik</span></p>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-        <p class="text-xs text-slate-400">Kondisi Kritis (Pintu Terbuka)</p>
-        <p id="count-kritis" class="text-2xl font-extrabold text-rose-400 mt-1">0 <span class="text-xs font-normal text-slate-400">Titik</span></p>
+      <div id="location-tabs" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <!-- Tombol lokasi dirender otomatis oleh JS -->
       </div>
     </section>
 
-    <!-- Grid 3 Kartu Monitoring Titik Pilot -->
-    <section class="grid grid-cols-1 md:grid-cols-3 gap-5" id="cards-container">
-      <!-- Kartu dirender otomatis oleh JavaScript -->
-    </section>
+    <!-- Area Detail Khusus Daerah Terpilih -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-6">
 
-    <!-- Panel Kontrol Simulasi (Untuk Testing & Presentasi) -->
-    <section class="bg-slate-900/90 border border-teal-800/60 rounded-xl p-5 shadow-lg">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+      <!-- Baris Judul Lokasi & Badge Status -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-800 pb-4">
         <div>
-          <h2 class="text-sm font-bold uppercase tracking-wider text-teal-300">Panel Simulasi Ketinggian Air (Testing UI)</h2>
-          <p class="text-xs text-slate-400">Geser pengatur di bawah untuk menguji perubahan status Normal (&lt;50 cm), Waspada (50–74 cm), dan Kritis (&ge;75 cm).</p>
+          <div class="flex items-center gap-2">
+            <span id="detail-kode" class="text-xs font-bold uppercase tracking-wider text-teal-400">Pilot Unit #01</span>
+            <span class="text-slate-600">•</span>
+            <span id="detail-koordinat" class="text-xs text-slate-400">DAS Ampal, Balikpapan</span>
+          </div>
+          <h2 id="detail-nama" class="text-xl sm:text-2xl font-extrabold text-white mt-1">Sub DAS Ampal — Hulu (Jl. MT Haryono)</h2>
         </div>
-        <div class="flex gap-2">
-          <button onclick="setPreset('hujan')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition">
-            Simulasi Hujan Deras
-          </button>
-          <button onclick="setPreset('normal')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
-            Reset Normal
-          </button>
+        <div id="detail-badge" class="px-4 py-1.5 text-sm font-extrabold rounded-full border w-fit bg-emerald-500/20 text-emerald-300 border-emerald-500/40">
+          STATUS: NORMAL
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-3.5">
-          <div class="flex justify-between text-xs mb-1.5">
-            <span class="font-semibold text-slate-200">Pilot #01 (Sub DAS Ampal Hulu)</span>
-            <span id="slider-val-1" class="font-bold text-sky-400">22 cm</span>
+      <!-- Visualisasi Penampang Saluran Drainase & Pintu Servo -->
+      <div class="bg-slate-950 border border-slate-800/90 rounded-xl p-4 overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="text-xs font-semibold text-slate-300">Visualisasi Real-Time Penampang Drainase & Pengalihan Air</span>
+          <div class="flex items-center gap-4 text-[11px] text-slate-400">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Batas Waspada (50 cm)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Batas Kritis (75 cm)</span>
           </div>
-          <input id="slider-1" type="range" min="0" max="100" value="22" oninput="updateTitik(1, this.value)" class="w-full accent-teal-400 cursor-pointer" />
         </div>
 
-        <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-3.5">
-          <div class="flex justify-between text-xs mb-1.5">
-            <span class="font-semibold text-slate-200">Pilot #02 (Sub DAS Ampal Tengah)</span>
-            <span id="slider-val-2" class="font-bold text-sky-400">30 cm</span>
-          </div>
-          <input id="slider-2" type="range" min="0" max="100" value="30" oninput="updateTitik(2, this.value)" class="w-full accent-teal-400 cursor-pointer" />
+        <!-- SVG Penampang Drainase -->
+        <svg viewBox="0 0 760 300" class="w-full h-auto max-h-[320px] select-none">
+          <defs>
+            <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.85" />
+              <stop offset="100%" stop-color="#0284c7" stop-opacity="0.95" />
+            </linearGradient>
+            <linearGradient id="tankWaterGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.8" />
+              <stop offset="100%" stop-color="#0d9488" stop-opacity="0.95" />
+            </linearGradient>
+          </defs>
+
+          <!-- Latar Belakang Langit / Area Atas -->
+          <rect x="0" y="0" width="760" height="300" fill="#020617" rx="8" />
+
+          <!-- Tanah / Beton Kiri -->
+          <rect x="20" y="125" width="110" height="145" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
+          <text x="75" y="195" text-anchor="middle" fill="#64748b" font-size="11" font-weight="bold">TANGGUL</text>
+          <text x="75" y="210" text-anchor="middle" fill="#64748b" font-size="10">SALURAN</text>
+
+          <!-- Tiang Penyangga & Box Kontrol ESP32 -->
+          <rect x="85" y="28" width="10" height="97" fill="#475569" />
+          <!-- Lengan Sensor Menjorok ke Tengah Saluran -->
+          <rect x="85" y="34" width="190" height="8" fill="#475569" />
+          <rect x="268" y="42" width="6" height="16" fill="#64748b" />
+
+          <!-- Enclosure Box Tahan Air -->
+          <rect x="52" y="48" width="76" height="58" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+          <text x="90" y="65" text-anchor="middle" fill="#e2e8f0" font-size="9" font-weight="bold">BOX ESP32</text>
+          <!-- 3 LED Indikator (Merah, Kuning, Hijau) -->
+          <circle id="svg-led-merah" cx="72" cy="80" r="5" fill="#334155" />
+          <circle id="svg-led-kuning" cx="90" cy="80" r="5" fill="#334155" />
+          <circle id="svg-led-hijau" cx="108" cy="80" r="5" fill="#10b981" />
+          <!-- Status Buzzer di Box -->
+          <text id="svg-buzzer-text" x="90" y="98" text-anchor="middle" fill="#94a3b8" font-size="8">BUZZER: OFF</text>
+
+          <!-- Sensor Ultrasonik HC-SR04 -->
+          <rect x="245" y="58" width="52" height="18" rx="4" fill="#0284c7" stroke="#7dd3fc" stroke-width="1.5" />
+          <circle cx="258" cy="76" r="4" fill="#cbd5e1" />
+          <circle cx="284" cy="76" r="4" fill="#cbd5e1" />
+          <text x="271" y="52" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="bold">Sensor HC-SR04</text>
+
+          <!-- Ruang Saluran Drainase Utama (x: 130..430, y: 110..250 -> tinggi 140px = 100cm) -->
+          <rect x="130" y="110" width="300" height="140" fill="#0f172a" />
+
+          <!-- Air di dalam Saluran Drainase (Dinamis) -->
+          <rect id="svg-water-rect" x="130" y="219" width="300" height="31" fill="url(#waterGrad)" />
+          <!-- Garis Permukaan Air -->
+          <line id="svg-water-surface" x1="130" y1="219" x2="430" y2="219" stroke="#bae6fd" stroke-width="2.5" />
+
+          <!-- Gelombang Ultrasonik dari Sensor ke Permukaan Air -->
+          <line id="svg-sonar-line" x1="271" y1="81" x2="271" y2="219" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 4" class="animate-sonar" />
+          <text id="svg-air-label" x="280" y="150" fill="#e0f2fe" font-size="12" font-weight="bold">Tinggi Air: 22 cm</text>
+
+          <!-- Garis Batas Waspada (50 cm -> y = 180) & Kritis (75 cm -> y = 145) -->
+          <line x1="130" y1="180" x2="430" y2="180" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="5 5" />
+          <text x="136" y="176" fill="#fbbf24" font-size="9">Waspada (50 cm)</text>
+
+          <line x1="130" y1="145" x2="430" y2="145" stroke="#f43f5e" stroke-width="1.2" stroke-dasharray="5 5" />
+          <text x="136" y="141" fill="#f43f5e" font-size="9">Kritis (75 cm)</text>
+
+          <!-- Dinding Pemisah & Saluran Pintu Pengalihan (x: 430..510) -->
+          <rect x="430" y="125" width="80" height="45" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
+          <rect x="430" y="220" width="80" height="50" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
+          <!-- Lorong Pipa Pengalihan (y: 170..220) -->
+          <rect x="430" y="170" width="80" height="50" fill="#0f172a" />
+
+          <!-- Aliran Air Masuk ke Penampungan (Muncul saat Kritis / Pintu Terbuka) -->
+          <g id="svg-diversion-flow" opacity="0">
+            <rect x="430" y="182" width="80" height="38" fill="url(#waterGrad)" />
+            <line x1="435" y1="200" x2="505" y2="200" stroke="#e0f2fe" stroke-width="3" class="animate-flow" />
+          </g>
+
+          <!-- Motor Servo & Pintu Air (x: 434, y: 170..220) -->
+          <rect x="426" y="102" width="32" height="20" rx="3" fill="#0d9488" stroke="#5eead4" stroke-width="1.5" />
+          <text x="442" y="96" text-anchor="middle" fill="#5eead4" font-size="10" font-weight="bold">Servo SG90</text>
+          <!-- Batang Penggerak & Daun Pintu -->
+          <g id="svg-servo-gate" style="transition: transform 0.6s ease;">
+            <line x1="442" y1="122" x2="442" y2="170" stroke="#94a3b8" stroke-width="3" />
+            <rect x="434" y="170" width="16" height="50" rx="2" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.5" />
+          </g>
+
+          <!-- Bak Penampungan Sementara (x: 510..710, y: 150..250) -->
+          <rect x="510" y="150" width="200" height="100" fill="#0f172a" stroke="#334155" stroke-width="2" />
+          <!-- Air di Penampungan Sementara -->
+          <rect id="svg-tank-water" x="512" y="232" width="196" height="16" fill="url(#tankWaterGrad)" style="transition: all 0.6s ease;" />
+          <text x="610" y="142" text-anchor="middle" fill="#2dd4bf" font-size="11" font-weight="bold">PENAMPUNGAN SEMENTARA</text>
+          <text id="svg-tank-status" x="610" y="195" text-anchor="middle" fill="#94a3b8" font-size="10">Siaga Menampung Limpasan</text>
+          <text x="610" y="210" text-anchor="middle" fill="#64748b" font-size="9">(Dialirkan ke Laut / Irigasi)</text>
+
+          <!-- Dinding Kanan & Dasar Beton -->
+          <rect x="710" y="150" width="30" height="120" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
+          <rect x="130" y="250" width="580" height="20" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
+          <text x="280" y="264" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="bold">DASAR SALURAN DRAINASE (0 cm)</text>
+        </svg>
+      </div>
+
+      <!-- 4 Kartu Parameter Teknis Daerah Terpilih -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+          <p class="text-xs text-slate-400">Tinggi Muka Air</p>
+          <p class="text-2xl sm:text-3xl font-extrabold text-sky-400 mt-1"><span id="metric-tinggi">22</span> <span class="text-sm font-normal text-slate-400">cm</span></p>
+          <p class="text-[11px] text-slate-500 mt-1">Kapasitas saluran: 100 cm</p>
         </div>
 
-        <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-3.5">
-          <div class="flex justify-between text-xs mb-1.5">
-            <span class="font-semibold text-slate-200">Pilot #03 (Sub DAS Ampal Hilir)</span>
-            <span id="slider-val-3" class="font-bold text-sky-400">18 cm</span>
-          </div>
-          <input id="slider-3" type="range" min="0" max="100" value="18" oninput="updateTitik(3, this.value)" class="w-full accent-teal-400 cursor-pointer" />
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+          <p class="text-xs text-slate-400">Jarak Sensor ke Air</p>
+          <p class="text-2xl sm:text-3xl font-extrabold text-teal-400 mt-1"><span id="metric-jarak">78</span> <span class="text-sm font-normal text-slate-400">cm</span></p>
+          <p class="text-[11px] text-slate-500 mt-1">Pembacaan HC-SR04</p>
+        </div>
+
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+          <p class="text-xs text-slate-400">Pintu Pengalihan (Servo)</p>
+          <p id="metric-servo" class="text-lg sm:text-xl font-extrabold text-emerald-400 mt-1.5">TERTUTUP (0°)</p>
+          <p id="metric-servo-desc" class="text-[11px] text-slate-500 mt-1">Aliran normal di saluran</p>
+        </div>
+
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
+          <p class="text-xs text-slate-400">Peringatan Lokal</p>
+          <p id="metric-buzzer" class="text-lg sm:text-xl font-extrabold text-emerald-400 mt-1.5">LED HIJAU</p>
+          <p id="metric-buzzer-desc" class="text-[11px] text-slate-500 mt-1">Buzzer 5V dalam mode diam</p>
         </div>
       </div>
+
+      <!-- Kontrol Simulasi Khusus Daerah yang Sedang Dipilih -->
+      <div class="bg-gradient-to-r from-slate-950 to-slate-900 border border-teal-800/60 rounded-xl p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-teal-300">Simulasi Ketinggian Air — <span id="sim-nama-lokasi">Sub DAS Ampal Hulu</span></h3>
+            <p class="text-xs text-slate-400">Geser slider atau klik tombol preset untuk menguji respons sensor dan pintu servo pada titik ini.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="setWaterLevel(22)" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
+              Normal (22 cm)
+            </button>
+            <button onclick="setWaterLevel(60)" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition">
+              Waspada (60 cm)
+            </button>
+            <button onclick="setWaterLevel(85)" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition">
+              Kritis (85 cm)
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <span class="text-xs font-mono text-slate-400">0 cm</span>
+          <input id="active-slider" type="range" min="0" max="100" value="22" oninput="setWaterLevel(this.value)" class="w-full accent-teal-400 cursor-pointer" />
+          <span class="text-xs font-mono text-slate-400">100 cm</span>
+        </div>
+      </div>
+
     </section>
 
-    <!-- Log Aktivitas Sistem -->
-    <section class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+    <!-- Log Perubahan Status -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-sm font-bold text-teal-300 uppercase tracking-wider">Riwayat Perubahan Status & Aktuator</h3>
-        <span class="text-[11px] text-slate-500">Jalur Alarm WA/Telegram: Siap Dihubungkan</span>
+        <h3 class="text-xs font-bold text-teal-300 uppercase tracking-wider">Riwayat Aktivitas Semua Titik Pilot</h3>
+        <span class="text-[11px] text-slate-500">Notifikasi WA/Telegram: Siap Dihubungkan</span>
       </div>
-      <ul id="log-list" class="space-y-2 text-xs text-slate-300 max-h-52 overflow-y-auto">
+      <ul id="log-list" class="space-y-2 text-xs text-slate-300 max-h-44 overflow-y-auto">
         <li class="bg-slate-950/70 px-3 py-2 rounded border border-slate-800 text-slate-400">
-          Sistem dashboard aktif. Semua 3 titik pilot berada pada kondisi NORMAL.
+          Dashboard siap. Pilih lokasi di atas untuk memantau kondisi penampang drainase.
         </li>
       </ul>
     </section>
@@ -116,136 +255,217 @@
   </main>
 
   <script>
-    const titikData = [
-      { id: 1, kode: "Pilot Unit #01", nama: "Sub DAS Ampal — Hulu", tinggi: 22, statusLama: "NORMAL" },
-      { id: 2, kode: "Pilot Unit #02", nama: "Sub DAS Ampal — Tengah", tinggi: 30, statusLama: "NORMAL" },
-      { id: 3, kode: "Pilot Unit #03", nama: "Sub DAS Ampal — Hilir", tinggi: 18, statusLama: "NORMAL" }
+    const lokasiList = [
+      {
+        id: 0,
+        kode: "Pilot Unit #01",
+        namaSingkat: "Sub DAS Ampal — Hulu",
+        namaLengkap: "Sub DAS Ampal — Hulu (Koridor MT Haryono)",
+        koordinat: "1°14'38\"S 116°51'42\"E • Balikpapan",
+        tinggi: 22,
+        statusLama: "NORMAL"
+      },
+      {
+        id: 1,
+        kode: "Pilot Unit #02",
+        namaSingkat: "Sub DAS Ampal — Tengah",
+        namaLengkap: "Sub DAS Ampal — Tengah (Kawasan Beller)",
+        koordinat: "1°15'12\"S 116°51'55\"E • Balikpapan",
+        tinggi: 32,
+        statusLama: "NORMAL"
+      },
+      {
+        id: 2,
+        kode: "Pilot Unit #03",
+        namaSingkat: "Sub DAS Ampal — Hilir",
+        namaLengkap: "Sub DAS Ampal — Hilir (Area Damai Baru)",
+        koordinat: "1°15'49\"S 116°52'10\"E • Balikpapan",
+        tinggi: 18,
+        statusLama: "NORMAL"
+      }
     ];
 
-    function hitungStatus(tinggi) {
+    let activeIndex = 0;
+
+    function getStatusInfo(tinggi) {
       if (tinggi >= 75) {
         return {
           label: "KRITIS",
+          dotClass: "bg-rose-500 animate-ping",
           badgeClass: "bg-rose-500/20 text-rose-300 border-rose-500/50 animate-pulse",
-          barClass: "from-amber-500 to-rose-500",
-          buzzer: "AKTIF (Merah + Buzzer)",
-          servo: "TERBUKA (90° — Dialihkan)",
-          servoClass: "text-rose-400"
+          servoText: "TERBUKA (90°)",
+          servoDesc: "Air dialihkan ke penampungan",
+          servoClass: "text-rose-400",
+          buzzerText: "LED MERAH + BUZZER",
+          buzzerDesc: "Alarm bahaya aktif di lokasi",
+          buzzerClass: "text-rose-400"
         };
       } else if (tinggi >= 50) {
         return {
           label: "WASPADA",
+          dotClass: "bg-amber-400",
           badgeClass: "bg-amber-500/20 text-amber-300 border-amber-500/50",
-          barClass: "from-sky-400 to-amber-400",
-          buzzer: "AKTIF (Kuning + Buzzer)",
-          servo: "TERTUTUP (0°)",
-          servoClass: "text-amber-400"
+          servoText: "TERTUTUP (0°)",
+          servoDesc: "Pintu siaga, belum dialihkan",
+          servoClass: "text-amber-400",
+          buzzerText: "LED KUNING + BUZZER",
+          buzzerDesc: "Peringatan dini aktif di lokasi",
+          buzzerClass: "text-amber-400"
         };
       }
       return {
         label: "NORMAL",
+        dotClass: "bg-emerald-400",
         badgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
-        barClass: "from-sky-500 to-emerald-400",
-        buzzer: "STANDBY (Hijau)",
-        servo: "TERTUTUP (0°)",
-        servoClass: "text-emerald-400"
+        servoText: "TERTUTUP (0°)",
+        servoDesc: "Aliran normal di saluran",
+        servoClass: "text-emerald-400",
+        buzzerText: "LED HIJAU",
+        buzzerDesc: "Buzzer 5V dalam mode diam",
+        buzzerClass: "text-emerald-400"
       };
     }
 
-    function renderCards() {
-      const container = document.getElementById("cards-container");
-      container.innerHTML = "";
+    function renderTabs() {
+      const tabContainer = document.getElementById("location-tabs");
+      tabContainer.innerHTML = "";
 
-      let cNormal = 0, cWaspada = 0, cKritis = 0;
+      lokasiList.forEach((loc, idx) => {
+        const st = getStatusInfo(loc.tinggi);
+        const isSelected = idx === activeIndex;
 
-      titikData.forEach((item) => {
-        const st = hitungStatus(item.tinggi);
-        if (st.label === "NORMAL") cNormal++;
-        else if (st.label === "WASPADA") cWaspada++;
-        else cKritis++;
+        const btn = document.createElement("button");
+        btn.onclick = () => selectLokasi(idx);
+        btn.className = isSelected
+          ? "text-left p-3.5 rounded-xl border-2 border-teal-400 bg-teal-950/50 shadow-md transition"
+          : "text-left p-3.5 rounded-xl border border-slate-800 bg-slate-950/60 hover:border-slate-700 transition";
 
-        const card = document.createElement("div");
-        card.className = "bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg flex flex-col justify-between";
-        card.innerHTML = `
-          <div>
-            <div class="flex justify-between items-start gap-2 mb-3">
-              <div>
-                <span class="text-xs uppercase tracking-wider text-teal-400 font-semibold">${item.kode}</span>
-                <h2 class="text-base font-bold text-white mt-0.5">${item.nama}</h2>
-              </div>
-              <span class="px-2.5 py-1 text-xs font-bold rounded-full border ${st.badgeClass}">
-                ${st.label}
-              </span>
-            </div>
-
-            <div class="my-4">
-              <div class="flex justify-between items-baseline">
-                <p class="text-xs text-slate-400">Tinggi Muka Air (HC-SR04)</p>
-                <p class="text-xs text-slate-500">Batas Saluran: 100 cm</p>
-              </div>
-              <p class="text-4xl font-extrabold text-sky-400 mt-1">
-                ${item.tinggi} <span class="text-base font-normal text-slate-400">cm</span>
-              </p>
-              <div class="w-full bg-slate-800 h-3 rounded-full mt-2.5 overflow-hidden">
-                <div class="bg-gradient-to-r ${st.barClass} h-3 rounded-full transition-all duration-300" style="width: ${item.tinggi}%"></div>
-              </div>
-            </div>
+        btn.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider ${isSelected ? "text-teal-300" : "text-slate-400"}">${loc.kode}</span>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2 py-0.5 rounded-full border ${st.badgeClass}">
+              <span class="w-1.5 h-1.5 rounded-full ${st.dotClass}"></span>
+              ${st.label}
+            </span>
           </div>
-
-          <div class="border-t border-slate-800 pt-3 space-y-1.5 text-xs">
-            <div class="flex justify-between">
-              <span class="text-slate-400">Indikator Lokal:</span>
-              <span class="font-semibold text-slate-200">${st.buzzer}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-400">Pintu Pengalihan (Servo):</span>
-              <span class="font-bold ${st.servoClass}">${st.servo}</span>
-            </div>
-          </div>
+          <p class="text-sm font-bold text-white">${loc.namaSingkat}</p>
+          <p class="text-xs text-slate-400 mt-0.5">Tinggi Air: <strong class="text-sky-400">${loc.tinggi} cm</strong></p>
         `;
-        container.appendChild(card);
+        tabContainer.appendChild(btn);
       });
-
-      document.getElementById("count-normal").innerHTML = `${cNormal} <span class="text-xs font-normal text-slate-400">Titik</span>`;
-      document.getElementById("count-waspada").innerHTML = `${cWaspada} <span class="text-xs font-normal text-slate-400">Titik</span>`;
-      document.getElementById("count-kritis").innerHTML = `${cKritis} <span class="text-xs font-normal text-slate-400">Titik</span>`;
     }
 
-    function tambahLog(pesan) {
-      const logList = document.getElementById("log-list");
-      const waktu = new Date().toLocaleTimeString("id-ID");
-      const li = document.createElement("li");
-      li.className = "bg-slate-950/80 px-3 py-2 rounded border border-slate-700/70 text-slate-200";
-      li.textContent = `[${waktu} WITA] ${pesan}`;
-      logList.prepend(li);
+    function renderActiveView() {
+      const loc = lokasiList[activeIndex];
+      const st = getStatusInfo(loc.tinggi);
+      const jarakSensor = Math.max(0, 100 - loc.tinggi);
+
+      // Update Header & Metrik Teks
+      document.getElementById("detail-kode").textContent = loc.kode;
+      document.getElementById("detail-koordinat").textContent = loc.koordinat;
+      document.getElementById("detail-nama").textContent = loc.namaLengkap;
+      document.getElementById("sim-nama-lokasi").textContent = loc.namaSingkat;
+
+      const badge = document.getElementById("detail-badge");
+      badge.textContent = `STATUS: ${st.label}`;
+      badge.className = `px-4 py-1.5 text-sm font-extrabold rounded-full border w-fit ${st.badgeClass}`;
+
+      document.getElementById("metric-tinggi").textContent = loc.tinggi;
+      document.getElementById("metric-jarak").textContent = jarakSensor;
+
+      const mServo = document.getElementById("metric-servo");
+      mServo.textContent = st.servoText;
+      mServo.className = `text-lg sm:text-xl font-extrabold mt-1.5 ${st.servoClass}`;
+      document.getElementById("metric-servo-desc").textContent = st.servoDesc;
+
+      const mBuzzer = document.getElementById("metric-buzzer");
+      mBuzzer.textContent = st.buzzerText;
+      mBuzzer.className = `text-lg sm:text-xl font-extrabold mt-1.5 ${st.buzzerClass}`;
+      document.getElementById("metric-buzzer-desc").textContent = st.buzzerDesc;
+
+      document.getElementById("active-slider").value = loc.tinggi;
+
+      // Update Visualisasi Penampang SVG
+      // Dasar saluran y = 250, puncak saluran (100cm) y = 110 -> tinggi total 140px
+      const waterH = (loc.tinggi / 100) * 140;
+      const waterY = 250 - waterH;
+
+      const waterRect = document.getElementById("svg-water-rect");
+      waterRect.setAttribute("y", waterY);
+      waterRect.setAttribute("height", waterH);
+
+      const waterSurface = document.getElementById("svg-water-surface");
+      waterSurface.setAttribute("y1", waterY);
+      waterSurface.setAttribute("y2", waterY);
+
+      const sonarLine = document.getElementById("svg-sonar-line");
+      sonarLine.setAttribute("y2", waterY);
+
+      const airLabel = document.getElementById("svg-air-label");
+      airLabel.textContent = `Tinggi Air: ${loc.tinggi} cm (Jarak: ${jarakSensor} cm)`;
+      airLabel.setAttribute("y", Math.max(102, waterY - 8));
+
+      // LED & Buzzer di Box ESP32
+      document.getElementById("svg-led-hijau").setAttribute("fill", st.label === "NORMAL" ? "#10b981" : "#334155");
+      document.getElementById("svg-led-kuning").setAttribute("fill", st.label === "WASPADA" ? "#fbbf24" : "#334155");
+      document.getElementById("svg-led-merah").setAttribute("fill", st.label === "KRITIS" ? "#f43f5e" : "#334155");
+      document.getElementById("svg-buzzer-text").textContent = st.label === "NORMAL" ? "BUZZER: OFF" : "BUZZER: BUNYI!";
+      document.getElementById("svg-buzzer-text").setAttribute("fill", st.label === "NORMAL" ? "#94a3b8" : "#fbbf24");
+
+      // Animasi Pintu Servo & Aliran ke Penampungan Sementara
+      const servoGate = document.getElementById("svg-servo-gate");
+      const diversionFlow = document.getElementById("svg-diversion-flow");
+      const tankWater = document.getElementById("svg-tank-water");
+      const tankStatus = document.getElementById("svg-tank-status");
+
+      if (loc.tinggi >= 75) {
+        // Pintu terangkat membuka saluran pengalihan
+        servoGate.style.transform = "translateY(-44px)";
+        diversionFlow.setAttribute("opacity", "1");
+        tankWater.setAttribute("y", "185");
+        tankWater.setAttribute("height", "63");
+        tankStatus.textContent = "MENERIMA ALIRAN AIR (PINTU TERBUKA)";
+        tankStatus.setAttribute("fill", "#5eead4");
+      } else {
+        // Pintu tertutup rapat
+        servoGate.style.transform = "translateY(0px)";
+        diversionFlow.setAttribute("opacity", "0");
+        tankWater.setAttribute("y", "232");
+        tankWater.setAttribute("height", "16");
+        tankStatus.textContent = "Siaga Menampung Limpasan";
+        tankStatus.setAttribute("fill", "#94a3b8");
+      }
     }
 
-    function updateTitik(id, nilaiBaru) {
-      const tinggi = Number(nilaiBaru);
-      document.getElementById(`slider-val-${id}`).textContent = `${tinggi} cm`;
+    function selectLokasi(index) {
+      activeIndex = index;
+      renderTabs();
+      renderActiveView();
+    }
 
-      const titik = titikData.find((t) => t.id === id);
-      titik.tinggi = tinggi;
+    function setWaterLevel(val) {
+      const tinggi = Number(val);
+      const loc = lokasiList[activeIndex];
+      loc.tinggi = tinggi;
 
-      const statusBaru = hitungStatus(tinggi);
-      if (statusBaru.label !== titik.statusLama) {
-        tambahLog(`${titik.nama} berubah menjadi ${statusBaru.label} (${tinggi} cm) — Servo: ${statusBaru.servo}`);
-        titik.statusLama = statusBaru.label;
+      const statusBaru = getStatusInfo(tinggi);
+      if (statusBaru.label !== loc.statusLama) {
+        const logList = document.getElementById("log-list");
+        const waktu = new Date().toLocaleTimeString("id-ID");
+        const li = document.createElement("li");
+        li.className = "bg-slate-950/80 px-3 py-2 rounded border border-slate-700/70 text-slate-200";
+        li.textContent = `[${waktu} WITA] ${loc.namaSingkat} berubah ke status ${statusBaru.label} (${tinggi} cm) — Pintu Servo: ${statusBaru.servoText}`;
+        logList.prepend(li);
+        loc.statusLama = statusBaru.label;
       }
 
-      renderCards();
+      renderTabs();
+      renderActiveView();
     }
 
-    function setPreset(mode) {
-      const nilai = mode === "hujan" ? [82, 64, 35] : [22, 30, 18];
-      nilai.forEach((val, idx) => {
-        const id = idx + 1;
-        document.getElementById(`slider-${id}`).value = val;
-        updateTitik(id, val);
-      });
-    }
-
-    renderCards();
+    // Render awal
+    renderTabs();
+    renderActiveView();
   </script>
 </body>
 </html>
