@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Drain Dashboard — CV Drainova</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+
+  <!-- Navbar / Header -->
+  <header class="bg-gradient-to-r from-sky-900 via-teal-900 to-emerald-900 border-b border-teal-700/50 sticky top-0 z-20 shadow-lg">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-emerald-400 flex items-center justify-center text-slate-950 font-black text-lg shadow">
+          SD
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-wide text-white">SMART DRAIN MONITORING</h1>
+          <p class="text-xs text-teal-200">CV Drainova • Pilot Project Mitigasi Banjir Kota Balikpapan</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center gap-2 text-xs bg-sky-500/20 text-sky-200 border border-sky-400/40 px-3 py-1.5 rounded-full font-medium">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          Mode Simulasi UI
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Ringkasan Status Keseluruhan -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400">Total Titik Terpasang</p>
+        <p class="text-2xl font-extrabold text-white mt-1">3 <span class="text-xs font-normal text-teal-400">Unit Pilot</span></p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400">Kondisi Normal</p>
+        <p id="count-normal" class="text-2xl font-extrabold text-emerald-400 mt-1">3 <span class="text-xs font-normal text-slate-400">Titik</span></p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400">Kondisi Waspada</p>
+        <p id="count-waspada" class="text-2xl font-extrabold text-amber-400 mt-1">0 <span class="text-xs font-normal text-slate-400">Titik</span></p>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <p class="text-xs text-slate-400">Kondisi Kritis (Pintu Terbuka)</p>
+        <p id="count-kritis" class="text-2xl font-extrabold text-rose-400 mt-1">0 <span class="text-xs font-normal text-slate-400">Titik</span></p>
+      </div>
+    </section>
+
+    <!-- Grid 3 Kartu Monitoring Titik Pilot -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-5" id="cards-container">
+      <!-- Kartu dirender otomatis oleh JavaScript -->
+    </section>
+
+    <!-- Panel Kontrol Simulasi (Untuk Testing & Presentasi) -->
+    <section class="bg-slate-900/90 border border-teal-800/60 rounded-xl p-5 shadow-lg">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-teal-300">Panel Simulasi Ketinggian Air (Testing UI)</h2>
+          <p class="text-xs text-slate-400">Geser pengatur di bawah untuk menguji perubahan status Normal (&lt;50 cm), Waspada (50–74 cm), dan Kritis (&ge;75 cm).</p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="setPreset('hujan')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition">
+            Simulasi Hujan Deras
+          </button>
+          <button onclick="setPreset('normal')" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
+            Reset Normal
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-3.5">
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="font-semibold text-slate-200">Pilot #01 (Sub DAS Ampal Hulu)</span>
+            <span id="slider-val-1" class="font-bold text-sky-400">22 cm</span>
+          </div>
+          <input id="slider-1" type="range" min="0" max="100" value="22" oninput="updateTitik(1, this.value)" class="w-full accent-teal-400 cursor-pointer" />
+        </div>
+
+        <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-3.5">
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="font-semibold text-slate-200">Pilot #02 (Sub DAS Ampal Tengah)</span>
+            <span id="slider-val-2" class="font-bold text-sky-400">30 cm</span>
+          </div>
+          <input id="slider-2" type="range" min="0" max="100" value="30" oninput="updateTitik(2, this.value)" class="w-full accent-teal-400 cursor-pointer" />
+        </div>
+
+        <div class="bg-slate-950/70 border border-slate-800 rounded-lg p-3.5">
+          <div class="flex justify-between text-xs mb-1.5">
+            <span class="font-semibold text-slate-200">Pilot #03 (Sub DAS Ampal Hilir)</span>
+            <span id="slider-val-3" class="font-bold text-sky-400">18 cm</span>
+          </div>
+          <input id="slider-3" type="range" min="0" max="100" value="18" oninput="updateTitik(3, this.value)" class="w-full accent-teal-400 cursor-pointer" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Log Aktivitas Sistem -->
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-bold text-teal-300 uppercase tracking-wider">Riwayat Perubahan Status & Aktuator</h3>
+        <span class="text-[11px] text-slate-500">Jalur Alarm WA/Telegram: Siap Dihubungkan</span>
+      </div>
+      <ul id="log-list" class="space-y-2 text-xs text-slate-300 max-h-52 overflow-y-auto">
+        <li class="bg-slate-950/70 px-3 py-2 rounded border border-slate-800 text-slate-400">
+          Sistem dashboard aktif. Semua 3 titik pilot berada pada kondisi NORMAL.
+        </li>
+      </ul>
+    </section>
+
+  </main>
+
+  <script>
+    const titikData = [
+      { id: 1, kode: "Pilot Unit #01", nama: "Sub DAS Ampal — Hulu", tinggi: 22, statusLama: "NORMAL" },
+      { id: 2, kode: "Pilot Unit #02", nama: "Sub DAS Ampal — Tengah", tinggi: 30, statusLama: "NORMAL" },
+      { id: 3, kode: "Pilot Unit #03", nama: "Sub DAS Ampal — Hilir", tinggi: 18, statusLama: "NORMAL" }
+    ];
+
+    function hitungStatus(tinggi) {
+      if (tinggi >= 75) {
+        return {
+          label: "KRITIS",
+          badgeClass: "bg-rose-500/20 text-rose-300 border-rose-500/50 animate-pulse",
+          barClass: "from-amber-500 to-rose-500",
+          buzzer: "AKTIF (Merah + Buzzer)",
+          servo: "TERBUKA (90° — Dialihkan)",
+          servoClass: "text-rose-400"
+        };
+      } else if (tinggi >= 50) {
+        return {
+          label: "WASPADA",
+          badgeClass: "bg-amber-500/20 text-amber-300 border-amber-500/50",
+          barClass: "from-sky-400 to-amber-400",
+          buzzer: "AKTIF (Kuning + Buzzer)",
+          servo: "TERTUTUP (0°)",
+          servoClass: "text-amber-400"
+        };
+      }
+      return {
+        label: "NORMAL",
+        badgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
+        barClass: "from-sky-500 to-emerald-400",
+        buzzer: "STANDBY (Hijau)",
+        servo: "TERTUTUP (0°)",
+        servoClass: "text-emerald-400"
+      };
+    }
+
+    function renderCards() {
+      const container = document.getElementById("cards-container");
+      container.innerHTML = "";
+
+      let cNormal = 0, cWaspada = 0, cKritis = 0;
+
+      titikData.forEach((item) => {
+        const st = hitungStatus(item.tinggi);
+        if (st.label === "NORMAL") cNormal++;
+        else if (st.label === "WASPADA") cWaspada++;
+        else cKritis++;
+
+        const card = document.createElement("div");
+        card.className = "bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg flex flex-col justify-between";
+        card.innerHTML = `
+          <div>
+            <div class="flex justify-between items-start gap-2 mb-3">
+              <div>
+                <span class="text-xs uppercase tracking-wider text-teal-400 font-semibold">${item.kode}</span>
+                <h2 class="text-base font-bold text-white mt-0.5">${item.nama}</h2>
+              </div>
+              <span class="px-2.5 py-1 text-xs font-bold rounded-full border ${st.badgeClass}">
+                ${st.label}
+              </span>
+            </div>
+
+            <div class="my-4">
+              <div class="flex justify-between items-baseline">
+                <p class="text-xs text-slate-400">Tinggi Muka Air (HC-SR04)</p>
+                <p class="text-xs text-slate-500">Batas Saluran: 100 cm</p>
+              </div>
+              <p class="text-4xl font-extrabold text-sky-400 mt-1">
+                ${item.tinggi} <span class="text-base font-normal text-slate-400">cm</span>
+              </p>
+              <div class="w-full bg-slate-800 h-3 rounded-full mt-2.5 overflow-hidden">
+                <div class="bg-gradient-to-r ${st.barClass} h-3 rounded-full transition-all duration-300" style="width: ${item.tinggi}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-800 pt-3 space-y-1.5 text-xs">
+            <div class="flex justify-between">
+              <span class="text-slate-400">Indikator Lokal:</span>
+              <span class="font-semibold text-slate-200">${st.buzzer}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">Pintu Pengalihan (Servo):</span>
+              <span class="font-bold ${st.servoClass}">${st.servo}</span>
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      document.getElementById("count-normal").innerHTML = `${cNormal} <span class="text-xs font-normal text-slate-400">Titik</span>`;
+      document.getElementById("count-waspada").innerHTML = `${cWaspada} <span class="text-xs font-normal text-slate-400">Titik</span>`;
+      document.getElementById("count-kritis").innerHTML = `${cKritis} <span class="text-xs font-normal text-slate-400">Titik</span>`;
+    }
+
+    function tambahLog(pesan) {
+      const logList = document.getElementById("log-list");
+      const waktu = new Date().toLocaleTimeString("id-ID");
+      const li = document.createElement("li");
+      li.className = "bg-slate-950/80 px-3 py-2 rounded border border-slate-700/70 text-slate-200";
+      li.textContent = `[${waktu} WITA] ${pesan}`;
+      logList.prepend(li);
+    }
+
+    function updateTitik(id, nilaiBaru) {
+      const tinggi = Number(nilaiBaru);
+      document.getElementById(`slider-val-${id}`).textContent = `${tinggi} cm`;
+
+      const titik = titikData.find((t) => t.id === id);
+      titik.tinggi = tinggi;
+
+      const statusBaru = hitungStatus(tinggi);
+      if (statusBaru.label !== titik.statusLama) {
+        tambahLog(`${titik.nama} berubah menjadi ${statusBaru.label} (${tinggi} cm) — Servo: ${statusBaru.servo}`);
+        titik.statusLama = statusBaru.label;
+      }
+
+      renderCards();
+    }
+
+    function setPreset(mode) {
+      const nilai = mode === "hujan" ? [82, 64, 35] : [22, 30, 18];
+      nilai.forEach((val, idx) => {
+        const id = idx + 1;
+        document.getElementById(`slider-${id}`).value = val;
+        updateTitik(id, val);
+      });
+    }
+
+    renderCards();
+  </script>
+</body>
+</html>
