@@ -37,9 +37,9 @@
           <p class="text-xs text-teal-200">CV Drainova • Sistem Pemantauan & Pengendalian Drainase Balikpapan</p>
         </div>
       </div>
-      <span class="inline-flex items-center gap-2 text-xs bg-sky-500/20 text-sky-200 border border-sky-400/40 px-3 py-1.5 rounded-full font-medium w-fit">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-        Mode Simulasi Visual UI
+      <span id="connection-badge" class="inline-flex items-center gap-2 text-xs bg-sky-500/20 text-sky-200 border border-sky-400/40 px-3 py-1.5 rounded-full font-medium w-fit">
+        <span id="connection-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        MODE SIMULASI VISUAL UI
       </span>
     </div>
   </header>
@@ -210,6 +210,11 @@
         </div>
       </div>
 
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 -mt-3">
+        <span id="data-source-label">Sumber data: simulasi lokal</span>
+        <span>Data terakhir diterima: <strong id="last-update-time" class="text-slate-200 font-semibold">—</strong></span>
+      </div>
+
       <!-- Kontrol Simulasi Khusus Daerah yang Sedang Dipilih -->
       <div class="bg-gradient-to-r from-slate-950 to-slate-900 border border-teal-800/60 rounded-xl p-4 sm:p-5">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
@@ -255,6 +260,25 @@
   </main>
 
   <script>
+    // ================================================================
+    // KONFIGURASI SUPABASE
+    // Isi URL project dan Publishable Key dari Supabase Project Settings.
+    // Publishable Key memang boleh digunakan di browser; JANGAN gunakan
+    // Secret Key / service_role key di file frontend ini.
+    // Kosongkan kedua nilai untuk tetap memakai mode simulasi.
+    // ================================================================
+    const SUPABASE_URL = "ISI_PROJECT_URL_SUPABASE_DI_SINI";
+    const SUPABASE_PUBLISHABLE_KEY = "ISI_PUBLISHABLE_KEY_SUPABASE_DI_SINI";
+    const SUPABASE_POLL_INTERVAL_MS = 5000;
+    const DATA_STALE_AFTER_MS = 30000;
+
+    function isSupabaseConfigured() {
+      return /^https:\/\//i.test(SUPABASE_URL)
+        && !SUPABASE_URL.includes("ISI_PROJECT_URL")
+        && SUPABASE_PUBLISHABLE_KEY.trim().length > 10
+        && !SUPABASE_PUBLISHABLE_KEY.includes("ISI_PUBLISHABLE_KEY");
+    }
+
     const lokasiList = [
       {
         id: 0,
@@ -263,7 +287,11 @@
         namaLengkap: "Sub DAS Ampal — Hulu (Koridor MT Haryono)",
         koordinat: "1°14'38\"S 116°51'42\"E • Balikpapan",
         tinggi: 22,
-        statusLama: "NORMAL"
+        statusLama: "NORMAL",
+        hasLiveData: false,
+        distance_cm: null,
+        servoOpen: null,
+        lastUpdated: null
       },
       {
         id: 1,
@@ -272,7 +300,11 @@
         namaLengkap: "Sub DAS Ampal — Tengah (Kawasan Beller)",
         koordinat: "1°15'12\"S 116°51'55\"E • Balikpapan",
         tinggi: 32,
-        statusLama: "NORMAL"
+        statusLama: "NORMAL",
+        hasLiveData: false,
+        distance_cm: null,
+        servoOpen: null,
+        lastUpdated: null
       },
       {
         id: 2,
@@ -281,21 +313,26 @@
         namaLengkap: "Sub DAS Ampal — Hilir (Area Damai Baru)",
         koordinat: "1°15'49\"S 116°52'10\"E • Balikpapan",
         tinggi: 18,
-        statusLama: "NORMAL"
+        statusLama: "NORMAL",
+        hasLiveData: false,
+        distance_cm: null,
+        servoOpen: null,
+        lastUpdated: null
       }
     ];
 
     let activeIndex = 0;
 
-    function getStatusInfo(tinggi) {
+    function getStatusInfo(tinggi, servoOpen = null) {
+      const actualServoOpen = typeof servoOpen === "boolean" ? servoOpen : tinggi >= 75;
       if (tinggi >= 75) {
         return {
           label: "KRITIS",
           dotClass: "bg-rose-500 animate-ping",
           badgeClass: "bg-rose-500/20 text-rose-300 border-rose-500/50 animate-pulse",
-          servoText: "TERBUKA (90°)",
-          servoDesc: "Air dialihkan ke penampungan",
-          servoClass: "text-rose-400",
+          servoText: actualServoOpen ? "TERBUKA (90°)" : "TERTUTUP (0°)",
+          servoDesc: actualServoOpen ? "Pintu pengalihan terdeteksi terbuka" : "Kritis: pintu belum terdeteksi terbuka",
+          servoClass: actualServoOpen ? "text-rose-400" : "text-amber-300",
           buzzerText: "LED MERAH + BUZZER",
           buzzerDesc: "Alarm bahaya aktif di lokasi",
           buzzerClass: "text-rose-400"
@@ -305,9 +342,9 @@
           label: "WASPADA",
           dotClass: "bg-amber-400",
           badgeClass: "bg-amber-500/20 text-amber-300 border-amber-500/50",
-          servoText: "TERTUTUP (0°)",
-          servoDesc: "Pintu siaga, belum dialihkan",
-          servoClass: "text-amber-400",
+          servoText: actualServoOpen ? "TERBUKA (90°)" : "TERTUTUP (0°)",
+          servoDesc: actualServoOpen ? "Pintu pengalihan terdeteksi terbuka" : "Pintu siaga, belum dialihkan",
+          servoClass: actualServoOpen ? "text-rose-400" : "text-amber-400",
           buzzerText: "LED KUNING + BUZZER",
           buzzerDesc: "Peringatan dini aktif di lokasi",
           buzzerClass: "text-amber-400"
@@ -317,9 +354,9 @@
         label: "NORMAL",
         dotClass: "bg-emerald-400",
         badgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40",
-        servoText: "TERTUTUP (0°)",
-        servoDesc: "Aliran normal di saluran",
-        servoClass: "text-emerald-400",
+        servoText: actualServoOpen ? "TERBUKA (90°)" : "TERTUTUP (0°)",
+        servoDesc: actualServoOpen ? "Pintu pengalihan terdeteksi terbuka" : "Aliran normal di saluran",
+        servoClass: actualServoOpen ? "text-rose-400" : "text-emerald-400",
         buzzerText: "LED HIJAU",
         buzzerDesc: "Buzzer 5V dalam mode diam",
         buzzerClass: "text-emerald-400"
@@ -331,7 +368,16 @@
       tabContainer.innerHTML = "";
 
       lokasiList.forEach((loc, idx) => {
-        const st = getStatusInfo(loc.tinggi);
+        const waitingForLiveData = isSupabaseConfigured() && !loc.hasLiveData;
+        const stale = isSupabaseConfigured() && loc.hasLiveData && loc.lastUpdated
+          && (Date.now() - new Date(loc.lastUpdated).getTime() > DATA_STALE_AFTER_MS);
+        const st = getStatusInfo(loc.tinggi, loc.servoOpen);
+        const statusLabel = waitingForLiveData ? "MENUNGGU DATA" : (stale ? "OFFLINE" : st.label);
+        const statusClass = waitingForLiveData || stale
+          ? "bg-slate-700/40 text-slate-300 border-slate-600"
+          : st.badgeClass;
+        const dotClass = waitingForLiveData || stale ? "bg-slate-400" : st.dotClass;
+        const levelLabel = waitingForLiveData ? "—" : `${loc.tinggi} cm`;
         const isSelected = idx === activeIndex;
 
         const btn = document.createElement("button");
@@ -343,13 +389,13 @@
         btn.innerHTML = `
           <div class="flex items-center justify-between mb-1">
             <span class="text-[11px] font-bold uppercase tracking-wider ${isSelected ? "text-teal-300" : "text-slate-400"}">${loc.kode}</span>
-            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2 py-0.5 rounded-full border ${st.badgeClass}">
-              <span class="w-1.5 h-1.5 rounded-full ${st.dotClass}"></span>
-              ${st.label}
+            <span class="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full border ${statusClass}">
+              <span class="w-1.5 h-1.5 rounded-full ${dotClass}"></span>
+              ${statusLabel}
             </span>
           </div>
           <p class="text-sm font-bold text-white">${loc.namaSingkat}</p>
-          <p class="text-xs text-slate-400 mt-0.5">Tinggi Air: <strong class="text-sky-400">${loc.tinggi} cm</strong></p>
+          <p class="text-xs text-slate-400 mt-0.5">Tinggi Air: <strong class="text-sky-400">${levelLabel}</strong></p>
         `;
         tabContainer.appendChild(btn);
       });
@@ -357,8 +403,11 @@
 
     function renderActiveView() {
       const loc = lokasiList[activeIndex];
-      const st = getStatusInfo(loc.tinggi);
-      const jarakSensor = Math.max(0, 100 - loc.tinggi);
+      const waitingForLiveData = isSupabaseConfigured() && !loc.hasLiveData;
+      const displayLevel = waitingForLiveData ? 0 : loc.tinggi;
+      const st = getStatusInfo(displayLevel, loc.servoOpen);
+      const jarakSensor = waitingForLiveData ? null
+        : (Number.isFinite(loc.distance_cm) ? loc.distance_cm : Math.max(0, 100 - loc.tinggi));
 
       // Update Header & Metrik Teks
       document.getElementById("detail-kode").textContent = loc.kode;
@@ -367,27 +416,38 @@
       document.getElementById("sim-nama-lokasi").textContent = loc.namaSingkat;
 
       const badge = document.getElementById("detail-badge");
-      badge.textContent = `STATUS: ${st.label}`;
-      badge.className = `px-4 py-1.5 text-sm font-extrabold rounded-full border w-fit ${st.badgeClass}`;
+      badge.textContent = waitingForLiveData ? "STATUS: MENUNGGU DATA" : `STATUS: ${st.label}`;
+      badge.className = waitingForLiveData
+        ? "px-4 py-1.5 text-sm font-extrabold rounded-full border w-fit bg-slate-700/40 text-slate-300 border-slate-600"
+        : `px-4 py-1.5 text-sm font-extrabold rounded-full border w-fit ${st.badgeClass}`;
 
-      document.getElementById("metric-tinggi").textContent = loc.tinggi;
-      document.getElementById("metric-jarak").textContent = jarakSensor;
+      document.getElementById("metric-tinggi").textContent = waitingForLiveData ? "—" : loc.tinggi;
+      document.getElementById("metric-jarak").textContent = waitingForLiveData ? "—" : Math.round(jarakSensor * 100) / 100;
 
       const mServo = document.getElementById("metric-servo");
-      mServo.textContent = st.servoText;
-      mServo.className = `text-lg sm:text-xl font-extrabold mt-1.5 ${st.servoClass}`;
-      document.getElementById("metric-servo-desc").textContent = st.servoDesc;
+      mServo.textContent = waitingForLiveData ? "MENUNGGU DATA" : st.servoText;
+      mServo.className = `text-lg sm:text-xl font-extrabold mt-1.5 ${waitingForLiveData ? "text-slate-400" : st.servoClass}`;
+      document.getElementById("metric-servo-desc").textContent = waitingForLiveData ? "Belum ada pembacaan dari perangkat" : st.servoDesc;
 
       const mBuzzer = document.getElementById("metric-buzzer");
-      mBuzzer.textContent = st.buzzerText;
-      mBuzzer.className = `text-lg sm:text-xl font-extrabold mt-1.5 ${st.buzzerClass}`;
-      document.getElementById("metric-buzzer-desc").textContent = st.buzzerDesc;
+      mBuzzer.textContent = waitingForLiveData ? "MENUNGGU DATA" : st.buzzerText;
+      mBuzzer.className = `text-lg sm:text-xl font-extrabold mt-1.5 ${waitingForLiveData ? "text-slate-400" : st.buzzerClass}`;
+      document.getElementById("metric-buzzer-desc").textContent = waitingForLiveData ? "Status peringatan akan ditampilkan setelah data diterima" : st.buzzerDesc;
 
-      document.getElementById("active-slider").value = loc.tinggi;
+      document.getElementById("active-slider").value = waitingForLiveData ? 0 : loc.tinggi;
+
+      const lastUpdate = document.getElementById("last-update-time");
+      if (waitingForLiveData) {
+        lastUpdate.textContent = "Menunggu ESP32";
+      } else if (isSupabaseConfigured() && loc.lastUpdated) {
+        lastUpdate.textContent = new Date(loc.lastUpdated).toLocaleString("id-ID", { timeZone: "Asia/Makassar" });
+      } else {
+        lastUpdate.textContent = "Simulasi lokal";
+      }
 
       // Update Visualisasi Penampang SVG
       // Dasar saluran y = 250, puncak saluran (100cm) y = 110 -> tinggi total 140px
-      const waterH = (loc.tinggi / 100) * 140;
+      const waterH = (displayLevel / 100) * 140;
       const waterY = 250 - waterH;
 
       const waterRect = document.getElementById("svg-water-rect");
@@ -402,7 +462,9 @@
       sonarLine.setAttribute("y2", waterY);
 
       const airLabel = document.getElementById("svg-air-label");
-      airLabel.textContent = `Tinggi Air: ${loc.tinggi} cm (Jarak: ${jarakSensor} cm)`;
+      airLabel.textContent = waitingForLiveData
+        ? "Menunggu data sensor..."
+        : `Tinggi Air: ${loc.tinggi} cm (Jarak: ${Math.round(jarakSensor * 100) / 100} cm)`;
       airLabel.setAttribute("y", Math.max(102, waterY - 8));
 
       // LED & Buzzer di Box ESP32
@@ -418,7 +480,9 @@
       const tankWater = document.getElementById("svg-tank-water");
       const tankStatus = document.getElementById("svg-tank-status");
 
-      if (loc.tinggi >= 75) {
+      const gateIsOpen = waitingForLiveData ? false
+        : (isSupabaseConfigured() && typeof loc.servoOpen === "boolean" ? loc.servoOpen : loc.tinggi >= 75);
+      if (gateIsOpen) {
         // Pintu terangkat membuka saluran pengalihan
         servoGate.style.transform = "translateY(-44px)";
         diversionFlow.setAttribute("opacity", "1");
@@ -444,6 +508,9 @@
     }
 
     function setWaterLevel(val) {
+      // Kontrol slider/preset hanya untuk demo. Saat Supabase dikonfigurasi,
+      // nilai dashboard harus berasal dari data sensor, bukan input simulasi.
+      if (isSupabaseConfigured()) return;
       const tinggi = Number(val);
       const loc = lokasiList[activeIndex];
       loc.tinggi = tinggi;
@@ -463,9 +530,160 @@
       renderActiveView();
     }
 
+
+    // ================================================================
+    // INTEGRASI DATA SUPABASE (REST API, polling setiap 5 detik)
+    // Perangkat mengirim record ke public.sensor_readings melalui backend.
+    // Dashboard hanya membaca data; kontrol servo tetap dilakukan ESP32.
+    // ================================================================
+    function normalizeKey(value) {
+      return String(value || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+    }
+
+    function findLocationIndex(row) {
+      const location = normalizeKey(row.location);
+      const deviceId = normalizeKey(row.device_id);
+      const combined = `${location} ${deviceId}`;
+      if (combined.includes("hulu") || combined.includes("smart 01") || combined.includes("pilot 01")) return 0;
+      if (combined.includes("tengah") || combined.includes("smart 02") || combined.includes("pilot 02")) return 1;
+      if (combined.includes("hilir") || combined.includes("smart 03") || combined.includes("pilot 03")) return 2;
+      return -1;
+    }
+
+    function addLiveLog(message) {
+      const logList = document.getElementById("log-list");
+      const li = document.createElement("li");
+      li.className = "bg-slate-950/80 px-3 py-2 rounded border border-slate-700/70 text-slate-200";
+      li.textContent = message;
+      logList.prepend(li);
+      while (logList.children.length > 30) logList.removeChild(logList.lastChild);
+    }
+
+    function setConnectionBadge(label, state) {
+      const badge = document.getElementById("connection-badge");
+      const dot = document.getElementById("connection-dot");
+      badge.lastChild.textContent = ` ${label}`;
+      const styles = {
+        good: ["bg-emerald-500/20", "text-emerald-200", "border-emerald-400/40", "bg-emerald-400"],
+        waiting: ["bg-amber-500/20", "text-amber-200", "border-amber-400/40", "bg-amber-400"],
+        bad: ["bg-rose-500/20", "text-rose-200", "border-rose-400/40", "bg-rose-400"],
+        demo: ["bg-sky-500/20", "text-sky-200", "border-sky-400/40", "bg-sky-400"]
+      };
+      const selected = styles[state] || styles.waiting;
+      badge.className = "inline-flex items-center gap-2 text-xs border px-3 py-1.5 rounded-full font-medium w-fit " + selected.slice(0, 3).join(" ");
+      dot.className = "w-2 h-2 rounded-full " + selected[3];
+    }
+
+    function updateSourceLabel(text) {
+      document.getElementById("data-source-label").textContent = text;
+    }
+
+    async function refreshLiveData() {
+      if (!isSupabaseConfigured()) return;
+      const url = `${SUPABASE_URL.replace(/\/$/, "")}/rest/v1/sensor_readings?select=device_id,location,distance_cm,water_level_cm,status,servo_open,created_at&order=created_at.desc&limit=100`;
+      try {
+        const response = await fetch(url, {
+          method: "GET",
+          headers: {
+            "apikey": SUPABASE_PUBLISHABLE_KEY,
+            "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+            "Accept": "application/json"
+          },
+          cache: "no-store"
+        });
+        if (!response.ok) {
+          const details = await response.text();
+          throw new Error(`HTTP ${response.status}: ${details.slice(0, 180)}`);
+        }
+
+        const rows = await response.json();
+        const latestByLocation = new Map();
+        // API sudah mengurutkan created_at terbaru lebih dahulu.
+        for (const row of rows) {
+          const index = findLocationIndex(row);
+          if (index >= 0 && !latestByLocation.has(index)) latestByLocation.set(index, row);
+        }
+
+        for (let index = 0; index < lokasiList.length; index++) {
+          const loc = lokasiList[index];
+          const row = latestByLocation.get(index);
+          if (!row) {
+            loc.hasLiveData = false;
+            continue;
+          }
+
+          if (row.water_level_cm === null || row.water_level_cm === undefined || row.water_level_cm === "") continue;
+          const level = Number(row.water_level_cm);
+          if (!Number.isFinite(level)) continue;
+          const previousStatus = loc.hasLiveData ? getStatusInfo(loc.tinggi).label : null;
+          loc.tinggi = Math.max(0, Math.min(100, level));
+          const distance = row.distance_cm === null || row.distance_cm === undefined || row.distance_cm === ""
+            ? NaN : Number(row.distance_cm);
+          loc.distance_cm = Number.isFinite(distance) ? distance : Math.max(0, 100 - loc.tinggi);
+          loc.servoOpen = typeof row.servo_open === "boolean" ? row.servo_open : null;
+          loc.lastUpdated = row.created_at || null;
+          loc.deviceId = row.device_id || "";
+          loc.hasLiveData = true;
+
+          const currentStatus = getStatusInfo(loc.tinggi).label;
+          if (previousStatus && previousStatus !== currentStatus) {
+            const time = loc.lastUpdated
+              ? new Date(loc.lastUpdated).toLocaleTimeString("id-ID", { timeZone: "Asia/Makassar" })
+              : new Date().toLocaleTimeString("id-ID");
+            addLiveLog(`[${time} WITA] ${loc.namaSingkat} berubah ke ${currentStatus} (${loc.tinggi} cm). Status servo: ${loc.servoOpen === true ? "TERBUKA" : loc.servoOpen === false ? "TERTUTUP" : "tidak dilaporkan"}.`);
+          }
+        }
+
+        const hasAnyData = lokasiList.some(loc => loc.hasLiveData);
+        const hasFreshData = lokasiList.some(loc => loc.hasLiveData && loc.lastUpdated
+          && Number.isFinite(new Date(loc.lastUpdated).getTime())
+          && (Date.now() - new Date(loc.lastUpdated).getTime() <= DATA_STALE_AFTER_MS));
+        setConnectionBadge(
+          hasFreshData ? "SUPABASE TERHUBUNG" : (hasAnyData ? "DATA TERAKHIR • OFFLINE" : "TERHUBUNG • MENUNGGU ESP32"),
+          hasFreshData ? "good" : "waiting"
+        );
+        updateSourceLabel(hasFreshData
+          ? "Sumber data: Supabase • polling otomatis setiap 5 detik"
+          : (hasAnyData ? "Sumber data: Supabase • data terakhir lebih dari 30 detik" : "Sumber data: Supabase • belum ada data sensor masuk"));
+        renderTabs();
+        renderActiveView();
+      } catch (error) {
+        console.error("Gagal mengambil data Supabase:", error);
+        setConnectionBadge("GAGAL MENGAMBIL DATA", "bad");
+        updateSourceLabel("Sumber data: Supabase • periksa URL, Publishable Key, RLS, dan koneksi internet");
+      }
+    }
+
+    function startDashboardDataMode() {
+      if (!isSupabaseConfigured()) {
+        setConnectionBadge("MODE SIMULASI VISUAL UI", "demo");
+        updateSourceLabel("Sumber data: simulasi lokal • belum terhubung ke sensor");
+        document.getElementById("last-update-time").textContent = "Simulasi lokal";
+        return;
+      }
+
+      // Dalam mode live, nonaktifkan kontrol slider/preset agar data fisik
+      // tidak tertimpa nilai demonstrasi dari browser.
+      document.querySelectorAll("#active-slider, button[onclick^='setWaterLevel']").forEach(control => {
+        control.disabled = true;
+        control.classList.add("opacity-40", "cursor-not-allowed");
+        control.title = "Kontrol simulasi dinonaktifkan saat dashboard memakai data sensor asli.";
+      });
+      setConnectionBadge("MENGHUBUNGKAN SUPABASE...", "waiting");
+      updateSourceLabel("Sumber data: menghubungkan ke Supabase...");
+      refreshLiveData();
+      setInterval(refreshLiveData, SUPABASE_POLL_INTERVAL_MS);
+    }
+
     // Render awal
     renderTabs();
     renderActiveView();
+    startDashboardDataMode();
   </script>
 </body>
 </html>
