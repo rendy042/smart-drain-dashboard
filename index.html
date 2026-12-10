@@ -424,7 +424,6 @@
   "Content-Type": "application/json",
   "Prefer": "resolution=ignore-duplicates,return=minimal"
 },
-
         body: JSON.stringify({ endpoint: subscription.endpoint, subscription: subscription.toJSON() })
       });
       if (!response.ok) throw new Error(`Gagal menyimpan langganan push (${response.status}). Periksa tabel/policy Supabase.`);
