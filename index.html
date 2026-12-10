@@ -244,6 +244,23 @@
 
     </section>
 
+    <!-- Pusat Notifikasi dan Alarm Digital -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-bold text-teal-300 uppercase tracking-wider">Alarm Digital & Notifikasi</h3>
+          <p class="text-xs text-slate-400 mt-1">Suara alarm saat dashboard aktif dan Web Push saat browser tidak sedang dibuka.</p>
+        </div>
+        <span id="alert-state" class="text-xs px-3 py-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-200">Notifikasi belum diaktifkan</span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="enable-alerts-btn" type="button" class="px-4 py-2 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 text-sm font-bold">Aktifkan Alarm & Notifikasi</button>
+        <button id="mute-alerts-btn" type="button" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold">Mute suara</button>
+        <button id="test-alert-btn" type="button" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold">Tes suara</button>
+      </div>
+      <p id="alert-help" class="text-xs text-slate-400">Klik Aktifkan untuk memberi izin notifikasi dan mengaktifkan suara. Untuk notifikasi ketika browser ditutup, perlu konfigurasi Web Push server pada petunjuk paket.</p>
+    </section>
+
     <!-- Log Perubahan Status -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
       <div class="flex items-center justify-between mb-3">
@@ -269,7 +286,7 @@
     // ================================================================
     const SUPABASE_URL = "https://zzovxixclbizdqoxftlb.supabase.co";
     const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RORifP3JwUrv9o1W70i7gw_UwNfs00Q";
-    const SUPABASE_POLL_INTERVAL_MS = 5000;
+    const SUPABASE_POLL_INTERVAL_MS = 2000;
     const DATA_STALE_AFTER_MS = 30000;
 
     function isSupabaseConfigured() {
@@ -322,6 +339,106 @@
     ];
 
     let activeIndex = 0;
+
+    // Alarm browser: audio/notifikasi ketika dashboard aktif.
+    let audioContext = null;
+    let audioUnlocked = false;
+    let alertsMuted = false;
+    let previousAlertStatus = new Map();
+    const VAPID_PUBLIC_KEY = "GANTI_DENGAN_VAPID_PUBLIC_KEY";
+    const PUSH_SUBSCRIPTIONS_TABLE = "push_subscriptions";
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - base64String.length % 4) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const raw = atob(base64);
+      return Uint8Array.from([...raw].map(ch => ch.charCodeAt(0)));
+    }
+
+    function playAlertTone(level = "WASPADA") {
+      if (alertsMuted || !audioUnlocked || !audioContext) return;
+      const critical = level === "KRITIS";
+      const count = critical ? 3 : 1;
+      const gap = critical ? 0.18 : 0.35;
+      const now = audioContext.currentTime;
+      for (let i = 0; i < count; i++) {
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        osc.type = "sine";
+        osc.frequency.value = critical ? 980 : 660;
+        gain.gain.setValueAtTime(0.0001, now + i * gap);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + i * gap + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * gap + 0.22);
+        osc.connect(gain); gain.connect(audioContext.destination);
+        osc.start(now + i * gap); osc.stop(now + i * gap + 0.24);
+      }
+    }
+
+    function showForegroundNotification(locationName, status, level) {
+      if (Notification.permission !== "granted") return;
+      const title = status === "KRITIS" ? "PERINGATAN KRITIS — Smart Drain" : "Peringatan WASPADA — Smart Drain";
+      const body = `${locationName}: tinggi air ${level} cm. Segera periksa kondisi saluran.`;
+      try { new Notification(title, { body, tag: `smart-drain-${locationName}`, renotify: true }); } catch (e) { console.warn("Notifikasi browser tidak dapat ditampilkan:", e); }
+    }
+
+    async function enableDigitalAlerts() {
+      const help = document.getElementById("alert-help");
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          audioContext = audioContext || new AudioCtx();
+          await audioContext.resume();
+          audioUnlocked = true;
+        }
+        if (!("Notification" in window)) throw new Error("Browser ini tidak mendukung notifikasi.");
+        const permission = await Notification.requestPermission();
+        if (permission !== "granted") throw new Error("Izin notifikasi belum diberikan di browser.");
+        document.getElementById("alert-state").textContent = "Suara & notifikasi aktif saat dashboard terbuka";
+        document.getElementById("alert-state").className = "text-xs px-3 py-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-200";
+        help.textContent = "Izin notifikasi aktif. Suara dan notifikasi halaman aktif sudah siap. Untuk notifikasi saat browser ditutup, lanjutkan konfigurasi Web Push server sesuai README.";
+        if ("serviceWorker" in navigator && "PushManager" in window && !VAPID_PUBLIC_KEY.includes("GANTI_DENGAN_VAPID_PUBLIC_KEY")) {
+          await subscribeForPush();
+        }
+        playAlertTone("WASPADA");
+      } catch (error) {
+        help.textContent = error.message;
+        document.getElementById("alert-state").textContent = "Belum aktif / perlu konfigurasi";
+      }
+    }
+
+    async function subscribeForPush() {
+      if (!isSupabaseConfigured()) throw new Error("Supabase belum dikonfigurasi.");
+      const registration = await navigator.serviceWorker.register("/sw.js");
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+        });
+      }
+      const response = await fetch(`${SUPABASE_URL}/rest/v1/${PUSH_SUBSCRIPTIONS_TABLE}`, {
+        method: "POST",
+        headers: {
+          "apikey": SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+          "Content-Type": "application/json",
+          "Prefer": "resolution=merge-duplicates,return=minimal"
+        },
+        body: JSON.stringify({ endpoint: subscription.endpoint, subscription: subscription.toJSON() })
+      });
+      if (!response.ok) throw new Error(`Gagal menyimpan langganan push (${response.status}). Periksa tabel/policy Supabase.`);
+      document.getElementById("alert-state").textContent = "Web Push terdaftar pada perangkat ini";
+    }
+
+    function handleStatusTransition(loc, status) {
+      const previous = previousAlertStatus.get(loc.id);
+      previousAlertStatus.set(loc.id, status);
+      if (!previous || previous === status || status === "NORMAL") return;
+      playAlertTone(status);
+      showForegroundNotification(loc.namaSingkat, status, loc.tinggi);
+      addLiveLog(`[${new Date().toLocaleTimeString("id-ID")}] ALERT ${status}: ${loc.namaSingkat}, tinggi air ${loc.tinggi} cm.`);
+    }
+
 
     function getStatusInfo(tinggi, servoOpen = null) {
       const actualServoOpen = typeof servoOpen === "boolean" ? servoOpen : tinggi >= 75;
@@ -532,7 +649,7 @@
 
 
     // ================================================================
-    // INTEGRASI DATA SUPABASE (REST API, polling setiap 5 detik)
+    // INTEGRASI DATA SUPABASE (REST API, polling setiap 2 detik)
     // Perangkat mengirim record ke public.sensor_readings melalui backend.
     // Dashboard hanya membaca data; kontrol servo tetap dilakukan ESP32.
     // ================================================================
@@ -631,6 +748,7 @@
           loc.hasLiveData = true;
 
           const currentStatus = getStatusInfo(loc.tinggi).label;
+          handleStatusTransition(loc, currentStatus);
           if (previousStatus && previousStatus !== currentStatus) {
             const time = loc.lastUpdated
               ? new Date(loc.lastUpdated).toLocaleTimeString("id-ID", { timeZone: "Asia/Makassar" })
@@ -648,7 +766,7 @@
           hasFreshData ? "good" : "waiting"
         );
         updateSourceLabel(hasFreshData
-          ? "Sumber data: Supabase • polling otomatis setiap 5 detik"
+          ? "Sumber data: Supabase • polling otomatis setiap 2 detik"
           : (hasAnyData ? "Sumber data: Supabase • data terakhir lebih dari 30 detik" : "Sumber data: Supabase • belum ada data sensor masuk"));
         renderTabs();
         renderActiveView();
@@ -679,6 +797,17 @@
       refreshLiveData();
       setInterval(refreshLiveData, SUPABASE_POLL_INTERVAL_MS);
     }
+
+    // Kontrol alarm browser (memerlukan klik pengguna untuk membuka audio/izin).
+    document.getElementById("enable-alerts-btn").addEventListener("click", enableDigitalAlerts);
+    document.getElementById("mute-alerts-btn").addEventListener("click", () => {
+      alertsMuted = !alertsMuted;
+      document.getElementById("mute-alerts-btn").textContent = alertsMuted ? "Aktifkan suara" : "Mute suara";
+    });
+    document.getElementById("test-alert-btn").addEventListener("click", async () => {
+      if (!audioUnlocked) await enableDigitalAlerts();
+      playAlertTone("KRITIS");
+    });
 
     // Render awal
     renderTabs();
