@@ -419,12 +419,11 @@
       const response = await fetch(`${SUPABASE_URL}/rest/v1/${PUSH_SUBSCRIPTIONS_TABLE}`, {
         method: "POST",
        
-  headers: {
-    "apikey": SUPABASE_PUBLISHABLE_KEY,
-    "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
-    "Content-Type": "application/json",
-    "Prefer": "resolution=ignore-duplicates,return=minimal"
-  },
+ headers: {
+  "apikey": SUPABASE_PUBLISHABLE_KEY,
+  "Content-Type": "application/json",
+  "Prefer": "resolution=ignore-duplicates,return=minimal"
+},
 
         body: JSON.stringify({ endpoint: subscription.endpoint, subscription: subscription.toJSON() })
       });
