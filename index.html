@@ -418,12 +418,13 @@
       }
       const response = await fetch(`${SUPABASE_URL}/rest/v1/${PUSH_SUBSCRIPTIONS_TABLE}`, {
         method: "POST",
-        headers: {
-          "apikey": SUPABASE_PUBLISHABLE_KEY,
-          "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
-          "Content-Type": "application/json",
-          "Prefer": "resolution=merge-duplicates,return=minimal"
-        },
+       
+headers: {
+  "apikey": SUPABASE_PUBLISHABLE_KEY,
+  "Content-Type": "application/json",
+  "Prefer": "resolution=merge-duplicates,return=minimal"
+},
+
         body: JSON.stringify({ endpoint: subscription.endpoint, subscription: subscription.toJSON() })
       });
       if (!response.ok) throw new Error(`Gagal menyimpan langganan push (${response.status}). Periksa tabel/policy Supabase.`);
