@@ -80,8 +80,8 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <span class="text-xs font-semibold text-slate-300">Visualisasi Real-Time Penampang Drainase & Pengalihan Air</span>
           <div class="flex items-center gap-4 text-[11px] text-slate-400">
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Batas Waspada (15 cm)</span>
-            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Batas Kritis (30 cm)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Batas Waspada (5 cm)</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Batas Kritis (10 cm)</span>
           </div>
         </div>
 
@@ -128,24 +128,24 @@
           <circle cx="284" cy="76" r="4" fill="#cbd5e1" />
           <text x="271" y="52" text-anchor="middle" fill="#7dd3fc" font-size="10" font-weight="bold">Sensor HC-SR04</text>
 
-          <!-- Ruang Saluran Drainase Utama (x: 130..430, y: 110..250 -> tinggi 140px = 50cm) -->
+          <!-- Ruang Saluran Drainase Utama (x: 130..430, y: 110..250 -> tinggi 140px = 25cm) -->
           <rect x="130" y="110" width="300" height="140" fill="#0f172a" />
 
           <!-- Air di dalam Saluran Drainase (Dinamis) -->
-          <rect id="svg-water-rect" x="130" y="222" width="300" height="28" fill="url(#waterGrad)" />
+          <rect id="svg-water-rect" x="130" y="219" width="300" height="31" fill="url(#waterGrad)" />
           <!-- Garis Permukaan Air -->
-          <line id="svg-water-surface" x1="130" y1="222" x2="430" y2="222" stroke="#bae6fd" stroke-width="2.5" />
+          <line id="svg-water-surface" x1="130" y1="219" x2="430" y2="219" stroke="#bae6fd" stroke-width="2.5" />
 
           <!-- Gelombang Ultrasonik dari Sensor ke Permukaan Air -->
-          <line id="svg-sonar-line" x1="271" y1="81" x2="271" y2="222" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 4" class="animate-sonar" />
-          <text id="svg-air-label" x="280" y="150" fill="#e0f2fe" font-size="12" font-weight="bold">Tinggi Air: 10 cm</text>
+          <line id="svg-sonar-line" x1="271" y1="81" x2="271" y2="219" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 4" class="animate-sonar" />
+          <text id="svg-air-label" x="280" y="150" fill="#e0f2fe" font-size="12" font-weight="bold">Tinggi Air: 5 cm</text>
 
-          <!-- Garis batas tinggi air: WASPADA 15 cm dan KRITIS 30 cm -->
-          <line x1="130" y1="208" x2="430" y2="208" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="5 5" />
-          <text x="136" y="204" fill="#fbbf24" font-size="9">Waspada (15 cm)</text>
+          <!-- Garis Batas Waspada 5 cm (y = 222) dan Kritis 10 cm (y = 194) -->
+          <line x1="130" y1="222" x2="430" y2="222" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="5 5" />
+          <text x="136" y="218" fill="#fbbf24" font-size="9">Waspada (5 cm)</text>
 
-          <line x1="130" y1="166" x2="430" y2="166" stroke="#f43f5e" stroke-width="1.2" stroke-dasharray="5 5" />
-          <text x="136" y="162" fill="#f43f5e" font-size="9">Kritis (30 cm)</text>
+          <line x1="130" y1="194" x2="430" y2="194" stroke="#f43f5e" stroke-width="1.2" stroke-dasharray="5 5" />
+          <text x="136" y="190" fill="#f43f5e" font-size="9">Kritis (10 cm)</text>
 
           <!-- Dinding Pemisah & Saluran Pintu Pengalihan (x: 430..510) -->
           <rect x="430" y="125" width="80" height="45" fill="#1e293b" stroke="#334155" stroke-width="1.5" />
@@ -187,13 +187,13 @@
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
           <p class="text-xs text-slate-400">Tinggi Muka Air</p>
-          <p class="text-2xl sm:text-3xl font-extrabold text-sky-400 mt-1"><span id="metric-tinggi">10</span> <span class="text-sm font-normal text-slate-400">cm</span></p>
-          <p class="text-[11px] text-slate-500 mt-1">Kapasitas saluran: 50 cm</p>
+          <p class="text-2xl sm:text-3xl font-extrabold text-sky-400 mt-1"><span id="metric-tinggi">2</span> <span class="text-sm font-normal text-slate-400">cm</span></p>
+          <p class="text-[11px] text-slate-500 mt-1">Kapasitas saluran: 25 cm</p>
         </div>
 
         <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4">
           <p class="text-xs text-slate-400">Jarak Sensor ke Air</p>
-          <p class="text-2xl sm:text-3xl font-extrabold text-teal-400 mt-1"><span id="metric-jarak">40</span> <span class="text-sm font-normal text-slate-400">cm</span></p>
+          <p class="text-2xl sm:text-3xl font-extrabold text-teal-400 mt-1"><span id="metric-jarak">23</span> <span class="text-sm font-normal text-slate-400">cm</span></p>
           <p class="text-[11px] text-slate-500 mt-1">Pembacaan HC-SR04</p>
         </div>
 
@@ -223,22 +223,22 @@
             <p class="text-xs text-slate-400">Geser slider atau klik tombol preset untuk menguji respons sensor dan pintu servo pada titik ini.</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button onclick="setWaterLevel(10)" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
-              Normal (10 cm)
+            <button onclick="setWaterLevel(2)" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition">
+              Normal (2 cm)
             </button>
-            <button onclick="setWaterLevel(20)" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition">
-              Waspada (20 cm)
+            <button onclick="setWaterLevel(7)" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition">
+              Waspada (7 cm)
             </button>
-            <button onclick="setWaterLevel(35)" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition">
-              Kritis (35 cm)
+            <button onclick="setWaterLevel(15)" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition">
+              Kritis (15 cm)
             </button>
           </div>
         </div>
 
         <div class="flex items-center gap-4">
           <span class="text-xs font-mono text-slate-400">0 cm</span>
-          <input id="active-slider" type="range" min="0" max="50" value="10" oninput="setWaterLevel(this.value)" class="w-full accent-teal-400 cursor-pointer" />
-          <span class="text-xs font-mono text-slate-400">50 cm</span>
+          <input id="active-slider" type="range" min="0" max="25" value="2" oninput="setWaterLevel(this.value)" class="w-full accent-teal-400 cursor-pointer" />
+          <span class="text-xs font-mono text-slate-400">25 cm</span>
         </div>
       </div>
 
@@ -249,23 +249,23 @@
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h3 class="text-sm font-bold text-teal-300 uppercase tracking-wider">Alarm Digital & Notifikasi</h3>
-          <p class="text-xs text-slate-400 mt-1">Suara alarm lokal saat dashboard aktif. Notifikasi Telegram dikirim oleh Supabase saat status berubah.</p>
+          <p class="text-xs text-slate-400 mt-1">Suara dan notifikasi browser saat dashboard aktif. Notifikasi Telegram dikirim otomatis oleh Supabase saat status berubah menjadi WASPADA atau KRITIS.</p>
         </div>
         <span id="alert-state" class="text-xs px-3 py-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-200">Notifikasi belum diaktifkan</span>
       </div>
       <div class="flex flex-wrap gap-2">
-        <button id="enable-alerts-btn" type="button" class="px-4 py-2 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 text-sm font-bold">Aktifkan Alarm Browser</button>
+        <button id="enable-alerts-btn" type="button" class="px-4 py-2 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 text-sm font-bold">Aktifkan Alarm & Notifikasi</button>
         <button id="mute-alerts-btn" type="button" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold">Mute suara</button>
         <button id="test-alert-btn" type="button" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-semibold">Tes suara</button>
       </div>
-      <p id="alert-help" class="text-xs text-slate-400">Klik untuk mengaktifkan suara dan notifikasi browser saat dashboard terbuka. Alarm Telegram dikirim langsung oleh Supabase, termasuk saat dashboard ditutup.</p>
+      <p id="alert-help" class="text-xs text-slate-400">Klik Aktifkan untuk memberi izin notifikasi browser dan mengaktifkan suara. Notifikasi Telegram berjalan terpisah melalui Supabase.</p>
     </section>
 
     <!-- Log Perubahan Status -->
     <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-xs font-bold text-teal-300 uppercase tracking-wider">Riwayat Aktivitas Semua Titik Pilot</h3>
-        <span class="text-[11px] text-slate-500">Notifikasi Telegram: Dikirim melalui Supabase</span>
+        <span class="text-[11px] text-slate-500">Notifikasi Telegram: dikirim melalui Supabase</span>
       </div>
       <ul id="log-list" class="space-y-2 text-xs text-slate-300 max-h-44 overflow-y-auto">
         <li class="bg-slate-950/70 px-3 py-2 rounded border border-slate-800 text-slate-400">
@@ -316,7 +316,7 @@
         namaSingkat: "Sub DAS Ampal — Tengah",
         namaLengkap: "Sub DAS Ampal — Tengah (Kawasan Beller)",
         koordinat: "1°15'12\"S 116°51'55\"E • Balikpapan",
-        tinggi: 32,
+        tinggi: 12,
         statusLama: "NORMAL",
         hasLiveData: false,
         distance_cm: null,
@@ -329,7 +329,7 @@
         namaSingkat: "Sub DAS Ampal — Hilir",
         namaLengkap: "Sub DAS Ampal — Hilir (Area Damai Baru)",
         koordinat: "1°15'49\"S 116°52'10\"E • Balikpapan",
-        tinggi: 18,
+        tinggi: 8,
         statusLama: "NORMAL",
         hasLiveData: false,
         distance_cm: null,
@@ -385,7 +385,7 @@
         if (permission !== "granted") throw new Error("Izin notifikasi belum diberikan di browser.");
         document.getElementById("alert-state").textContent = "Suara & notifikasi aktif saat dashboard terbuka";
         document.getElementById("alert-state").className = "text-xs px-3 py-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-200";
-        help.textContent = "Suara dan notifikasi browser aktif selama dashboard terbuka. Notifikasi Telegram ditangani Supabase dan tidak bergantung pada dashboard.";
+        help.textContent = "Izin notifikasi browser aktif. Notifikasi Telegram dikirim otomatis oleh Supabase saat status sensor berubah.";
         playAlertTone("WASPADA");
       } catch (error) {
         help.textContent = error.message;
@@ -404,8 +404,8 @@
 
 
     function getStatusInfo(tinggi, servoOpen = null) {
-      const actualServoOpen = typeof servoOpen === "boolean" ? servoOpen : tinggi >= 30;
-      if (tinggi >= 30) {
+      const actualServoOpen = typeof servoOpen === "boolean" ? servoOpen : tinggi >= 10;
+      if (tinggi >= 10) {
         return {
           label: "KRITIS",
           dotClass: "bg-rose-500 animate-ping",
@@ -417,13 +417,13 @@
           buzzerDesc: "Alarm bahaya aktif di lokasi",
           buzzerClass: "text-rose-400"
         };
-      } else if (tinggi >= 15) {
+      } else if (tinggi >= 5) {
         return {
           label: "WASPADA",
           dotClass: "bg-amber-400",
           badgeClass: "bg-amber-500/20 text-amber-300 border-amber-500/50",
-          servoText: actualServoOpen ? "TERBUKA (45°)" : "TERTUTUP (0°)",
-          servoDesc: actualServoOpen ? "Pintu pengalihan dalam posisi siaga" : "Pintu siaga, belum dialihkan",
+          servoText: actualServoOpen ? "TERBUKA (90°)" : "TERTUTUP (0°)",
+          servoDesc: actualServoOpen ? "Pintu pengalihan terdeteksi terbuka" : "Pintu siaga, belum dialihkan",
           servoClass: actualServoOpen ? "text-rose-400" : "text-amber-400",
           buzzerText: "LED KUNING + BUZZER",
           buzzerDesc: "Peringatan dini aktif di lokasi",
@@ -487,7 +487,7 @@
       const displayLevel = waitingForLiveData ? 0 : loc.tinggi;
       const st = getStatusInfo(displayLevel, loc.servoOpen);
       const jarakSensor = waitingForLiveData ? null
-        : (Number.isFinite(loc.distance_cm) ? loc.distance_cm : Math.max(0, 50 - loc.tinggi));
+        : (Number.isFinite(loc.distance_cm) ? loc.distance_cm : Math.max(0, 25 - loc.tinggi));
 
       // Update Header & Metrik Teks
       document.getElementById("detail-kode").textContent = loc.kode;
@@ -514,7 +514,7 @@
       mBuzzer.className = `text-lg sm:text-xl font-extrabold mt-1.5 ${waitingForLiveData ? "text-slate-400" : st.buzzerClass}`;
       document.getElementById("metric-buzzer-desc").textContent = waitingForLiveData ? "Status peringatan akan ditampilkan setelah data diterima" : st.buzzerDesc;
 
-      document.getElementById("active-slider").value = waitingForLiveData ? 0 : loc.tinggi;
+      document.getElementById("active-slider").value = waitingForLiveData ? 0 : Math.min(25, loc.tinggi);
 
       const lastUpdate = document.getElementById("last-update-time");
       if (waitingForLiveData) {
@@ -526,8 +526,8 @@
       }
 
       // Update Visualisasi Penampang SVG
-      // Dasar saluran y = 250, puncak saluran (50cm) y = 110 -> tinggi total 140px
-      const waterH = (Math.min(displayLevel, 50) / 50) * 140;
+      // Dasar saluran y = 250, puncak saluran (25 cm) y = 110 -> tinggi total 140px
+      const waterH = (Math.min(displayLevel, 25) / 25) * 140;
       const waterY = 250 - waterH;
 
       const waterRect = document.getElementById("svg-water-rect");
@@ -561,7 +561,7 @@
       const tankStatus = document.getElementById("svg-tank-status");
 
       const gateIsOpen = waitingForLiveData ? false
-        : (isSupabaseConfigured() && typeof loc.servoOpen === "boolean" ? loc.servoOpen : loc.tinggi >= 30);
+        : (isSupabaseConfigured() && typeof loc.servoOpen === "boolean" ? loc.servoOpen : loc.tinggi >= 10);
       if (gateIsOpen) {
         // Pintu terangkat membuka saluran pengalihan
         servoGate.style.transform = "translateY(-44px)";
@@ -591,7 +591,7 @@
       // Kontrol slider/preset hanya untuk demo. Saat Supabase dikonfigurasi,
       // nilai dashboard harus berasal dari data sensor, bukan input simulasi.
       if (isSupabaseConfigured()) return;
-      const tinggi = Math.max(0, Math.min(50, Number(val)));
+      const tinggi = Number(val);
       const loc = lokasiList[activeIndex];
       loc.tinggi = tinggi;
 
@@ -701,10 +701,10 @@
           const level = Number(row.water_level_cm);
           if (!Number.isFinite(level)) continue;
           const previousStatus = loc.hasLiveData ? getStatusInfo(loc.tinggi).label : null;
-          loc.tinggi = Math.max(0, Math.min(50, level));
+          loc.tinggi = Math.max(0, Math.min(30, level));
           const distance = row.distance_cm === null || row.distance_cm === undefined || row.distance_cm === ""
             ? NaN : Number(row.distance_cm);
-          loc.distance_cm = Number.isFinite(distance) ? distance : Math.max(0, 50 - loc.tinggi);
+          loc.distance_cm = Number.isFinite(distance) ? distance : Math.max(0, 25 - loc.tinggi);
           loc.servoOpen = typeof row.servo_open === "boolean" ? row.servo_open : null;
           loc.lastUpdated = row.created_at || null;
           loc.deviceId = row.device_id || "";
